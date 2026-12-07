@@ -3,142 +3,967 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DocArc Branch Toolkit</title>
+<title>DocArc Document Archival</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
-.hero{position:relative;overflow:hidden;border-radius:22px;padding:40px 40px 36px;color:#fff;
-  background:radial-gradient(1200px 400px at 110% -20%,rgba(255,255,255,.18),transparent 60%),
-             radial-gradient(600px 300px at -10% 120%,rgba(0,0,0,.18),transparent 60%),
-             linear-gradient(120deg,#ED1C24,#C8141B)}
-.hero:after{content:'';position:absolute;right:-60px;top:-60px;width:340px;height:340px;border-radius:50%;
-  border:56px solid rgba(255,255,255,.08)}
-.hero small{display:block;font-weight:600;opacity:.85;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
-.hero h1{margin:8px 0 6px;font-size:34px;line-height:1.15;letter-spacing:-.01em}
-.hero p{margin:0;opacity:.9;max-width:620px;font-size:15px}
-.hero .meta{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;position:relative;z-index:1}
-.hero .meta span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);padding:7px 12px;border-radius:99px;font-weight:600;font-size:13px}
-.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
-.tool{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;
-  box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,border-color .18s;min-height:270px}
-.tool:hover{transform:translateY(-4px);border-color:var(--brand);box-shadow:0 14px 40px rgba(237,28,36,.12)}
-.tool .ic{width:52px;height:52px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin-bottom:18px;transition:.18s}
-.tool:hover .ic{background:var(--brand);color:#fff}
-.tool .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tool h3{margin:0 0 6px;font-size:19px}
-.tool p{margin:0;color:var(--muted)}
-.tool .stat{margin-top:auto;padding-top:18px;display:flex;align-items:center;gap:8px;border-top:1px dashed var(--line);margin-top:22px;font-size:13px;color:var(--muted)}
-.tool .stat b{color:var(--ink)}
-.tool .go{position:absolute;right:22px;top:24px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);transition:.18s}
-.tool:hover .go{background:var(--brand);border-color:var(--brand);color:#fff;transform:translateX(3px)}
-.tool .key{position:absolute;right:22px;bottom:22px}
-.lower{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:18px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.step b{display:block;margin:8px 0 2px}.step span{color:var(--muted);font-size:13px}
-.step i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:12px}
-@media (max-width:1000px){.tools{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.hero{padding:28px}}
+:root{
+  --red:#ED1C24; --red-d:#C8141B; --red-soft:#FFF0F0; --red-line:#FFD5D7;
+  --ink:#121214; --ink-2:#3F3F46; --muted:#71717A; --line:#ECECEF; --line-2:#E4E4E7;
+  --bg:#FAFAF9; --card:#FFFFFF; --field:#F6F6F7;
+  --ok:#15803D; --ok-soft:#ECFDF3; --bad:#DC2626; --bad-soft:#FEF2F2; --amber:#B45309; --amber-soft:#FFFBEB;
+  --r-xl:28px; --r-lg:20px; --r-md:14px; --r-sm:10px;
+  --shadow:0 1px 2px rgba(16,16,20,.04),0 8px 30px rgba(16,16,20,.06);
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,sans-serif;
+  --serif:'Instrument Serif',Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--font);-webkit-font-smoothing:antialiased;padding-bottom:64px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+.wrap{max-width:1360px;margin:auto;padding:0 28px}
+em.accent{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--red);letter-spacing:0}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:30;background:rgba(250,250,249,.82);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(0,0,0,.04)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.brand img{width:38px;height:38px;border-radius:12px;object-fit:cover}
+.brand small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.tabs{display:flex;gap:4px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.tabs button{border:0;background:none;padding:8px 18px;border-radius:999px;font-weight:600;font-size:14px;color:var(--ink-2);cursor:pointer;display:flex;gap:7px;align-items:center}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{background:var(--ink);color:#fff}
+.tabs .count{background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 7px;line-height:18px}
+.tabs button.on .count{background:#fff;color:var(--ink)}
+
+/* ---------- buttons, inputs ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 20px;border-radius:999px;border:1px solid var(--line-2);background:#fff;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--ink-2)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.dark:hover{background:#000}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 8px 20px rgba(237,28,36,.22)}
+.btn.red:hover{background:var(--red-d)}
+.btn.sm{height:34px;padding:0 14px;font-size:13px}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--field)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.icon{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin:0 0 7px}
+input,select,textarea{width:100%;height:44px;font:inherit;font-size:14.5px;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:var(--r-md);padding:0 14px;outline:none;transition:.15s}
+textarea{height:auto;padding:12px 14px}
+input:hover,select:hover{border-color:var(--line-2)}
+input:focus,select:focus,textarea:focus{background:#fff;border-color:var(--ink);box-shadow:0 0 0 4px rgba(18,18,20,.06)}
+input[readonly]{background:#fff;border:1px dashed var(--line-2);color:var(--ink-2);cursor:default}
+input.err{border-color:var(--bad);background:var(--bad-soft)}
+.hint{color:var(--muted);font-size:12.5px}
+.kbd{display:inline-block;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:11px;background:#fff;color:var(--ink-2)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;margin:22px 0 22px;border-radius:var(--r-xl);padding:44px 48px 40px;color:#fff;
+  background:radial-gradient(900px 380px at 100% 0%,rgba(255,255,255,.16),transparent 60%),radial-gradient(700px 360px at 0% 120%,rgba(0,0,0,.22),transparent 60%),linear-gradient(115deg,#F0232B 0%,#D3151C 55%,#A80F15 100%)}
+.hero:before,.hero:after{content:'';position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
+.hero:before{width:520px;height:520px;right:-140px;top:-220px}
+.hero:after{width:760px;height:760px;right:-260px;top:-340px}
+.hero h1{position:relative;margin:0;font-size:46px;line-height:1.05;letter-spacing:-.035em;font-weight:800;max-width:760px}
+.hero h1 em{font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.01em}
+.hero p{position:relative;margin:14px 0 26px;font-size:16px;opacity:.9;max-width:600px}
+.claim{position:relative;z-index:1;display:flex;align-items:center;gap:10px;max-width:640px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);border-radius:999px;padding:8px 8px 8px 24px}
+.claim span{font-weight:600;opacity:.85;white-space:nowrap}
+.claim input{flex:1;height:46px;background:none;border:0;color:#fff;font-size:20px;font-weight:600;padding:0 4px;letter-spacing:.06em;box-shadow:none}
+.claim input::placeholder{color:rgba(255,255,255,.6);letter-spacing:0;font-weight:500}
+.claim input:focus{background:none;box-shadow:none}
+.claim .btn{height:46px;background:#fff;color:var(--ink);border:0}
+.chips{position:relative;display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chips span{background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 13px;font-weight:600;font-size:12.5px}
+
+/* ---------- cards & layout ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:24px;margin-bottom:18px}
+.card-h{display:flex;align-items:center;gap:12px;margin:0 0 18px}
+.card-h .n{width:30px;height:30px;border-radius:10px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;font-weight:800;font-size:13px}
+.card-h h2{margin:0;font-size:17px;letter-spacing:-.01em}
+.card-h .sub{color:var(--muted);font-size:13px;font-weight:500}
+.spacer{flex:1}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.side{position:sticky;top:86px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.view{display:none}.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- documents table ---------- */
+.docs{width:100%;border-collapse:separate;border-spacing:0}
+.docs th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;text-align:left;padding:0 8px 10px}
+.docs td{padding:6px 8px;vertical-align:top}
+.docs td.no{width:34px;padding-top:17px;color:var(--muted);font-weight:700;text-align:center}
+.docs tr.row td{border-top:1px solid var(--line)}
+.docs tr.row:first-child td{border-top:0}
+.docs input[type=month]{min-width:128px;padding:0 8px}
+.ret{display:inline-flex;align-items:center;height:44px;padding:0 12px;border-radius:var(--r-md);background:var(--field);font-weight:700;color:var(--ink-2);white-space:nowrap;font-size:13.5px}
+.disp{display:inline-flex;align-items:center;height:44px;padding:0 12px;border-radius:var(--r-md);font-weight:700;white-space:nowrap;font-size:13.5px}
+.disp.ok{background:var(--ok-soft);color:var(--ok)}
+.disp.na{color:var(--muted);background:none;padding:0}
+.disp.bad{background:var(--bad-soft);color:var(--bad)}
+.rowmsg{display:flex;gap:8px;align-items:flex-start;margin:2px 0 6px;padding:9px 12px;border-radius:12px;background:var(--bad-soft);color:#991B1B;font-size:13px;font-weight:500}
+.rowmsg .icon{margin-top:2px}
+.x{width:36px;height:36px;margin-top:4px;border-radius:50%;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.x:hover{background:var(--bad-soft);color:var(--bad)}
+.add-row{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:16px;border-top:1px dashed var(--line-2)}
+.meter{height:6px;border-radius:99px;background:var(--line);overflow:hidden;width:120px}
+.meter div{height:100%;background:var(--red);border-radius:99px;transition:width .2s}
+
+/* ---------- summary side ---------- */
+.big{border-radius:var(--r-lg);padding:20px;background:var(--ink);color:#fff;margin-bottom:12px;position:relative;overflow:hidden}
+.big:after{content:'';position:absolute;right:-50px;top:-50px;width:160px;height:160px;border-radius:50%;border:1px solid rgba(255,255,255,.12)}
+.big small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.big b{display:block;font-size:30px;letter-spacing:-.02em;margin-top:4px}
+.big .s{font-size:12.5px;opacity:.75}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--field);border-radius:var(--r-md);padding:12px 14px}
+.stat small{display:block;color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.stat b{font-size:20px}
+.check{display:flex;gap:9px;align-items:center;font-size:13px;font-weight:500;padding:7px 0;color:var(--ink-2)}
+.check i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--line);color:#fff;font-style:normal}
+.check.ok i{background:var(--ok)}
+.check.bad i{background:var(--bad)}
+.check.bad{color:var(--bad)}
+.actions{display:grid;gap:8px;margin-top:14px}
+.actions .btn{width:100%}
+
+/* ---------- saved cartons ---------- */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:24px 0 16px}
+.toolbar h1{margin:0;font-size:30px;letter-spacing:-.03em}
+.toolbar h1 em{font-family:var(--serif);font-weight:400;color:var(--red)}
+.search{max-width:320px;border-radius:999px;padding-left:18px;background:#fff;border:1px solid var(--line)}
+.cartons{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.ccard{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;transition:.15s}
+.ccard:hover{transform:translateY(-3px);border-color:var(--line-2);box-shadow:0 18px 40px rgba(16,16,20,.08)}
+.ccard .top-l{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ccard .cno{font-size:20px;font-weight:800;letter-spacing:.02em}
+.ccard .pl{font-size:12px;color:var(--muted);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;background:var(--field);color:var(--ink-2);white-space:nowrap}
+.pill.red{background:var(--red-soft);color:var(--red)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.amber{background:var(--amber-soft);color:var(--amber)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.ccard .types{color:var(--ink-2);font-size:13px;min-height:38px}
+.ccard .meta{display:flex;gap:14px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.ccard .meta b{display:block;color:var(--ink);font-size:13.5px}
+.ccard .acts{display:flex;gap:6px}
+.empty{text-align:center;padding:60px 20px;color:var(--muted);background:#fff;border:1px dashed var(--line-2);border-radius:var(--r-lg)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+
+/* ---------- admin ---------- */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-md);max-height:62vh}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{position:sticky;top:0;background:#FAFAFA;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tbl input,.tbl select{height:36px;font-size:13px;border-radius:10px}
+.drop{border:2px dashed var(--line-2);border-radius:var(--r-lg);padding:30px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s;background:var(--field)}
+.drop:hover,.drop.over{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+.astats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.chk{width:17px;height:17px;accent-color:var(--red)}
+
+/* ---------- modal, toast, footer ---------- */
+.modal{position:fixed;inset:0;background:rgba(18,18,20,.45);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.modal.on{display:flex}
+.modal .card{width:min(760px,100%);max-height:88vh;overflow:auto;margin:0;border-radius:var(--r-xl);padding:28px}
+.toast{position:fixed;left:50%;bottom:78px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-weight:600;transition:.25s;z-index:99;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+.foot .wrap{height:52px;display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--muted)}
+.foot a.mini{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);font-weight:600;background:#fff}
+.foot a.mini:hover{border-color:var(--ink-2);color:var(--ink)}
+.rettbl{columns:2;column-gap:28px;font-size:13px}
+.rettbl div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);break-inside:avoid}
+[hidden]{display:none!important}
+@media (max-width:1150px){.layout{grid-template-columns:1fr}.side{position:static}.g4{grid-template-columns:1fr 1fr}.astats{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:720px){.wrap{padding:0 16px}.hero{padding:30px 22px}.hero h1{font-size:32px}.tabs{display:none}.brand small{display:none}.g4{grid-template-columns:1fr}.rettbl{columns:1}}
 </style>
 </head>
 <body>
-<main>
-  <section class="hero">
-    <small id="greet">Good morning</small>
-    <h1>Branch operations toolkit</h1>
-    <p>Fill branch registers on screen and download a signed-ready PDF. Everything stays in this browser.</p>
-    <div class="meta"><span id="m_date"></span><span id="m_branch"></span><span>Pan Asia Bank</span></div>
-  </section>
+<header class="top"><div class="wrap">
+  <div class="brand"><img id="logoImg" alt=""><div>DocArc<small>Pan Asia Bank · Document archival</small></div></div>
+  <nav class="tabs" id="tabs">
+    <button data-v="pack" class="on">New carton</button>
+    <button data-v="saved">Saved cartons <span class="count" id="savedCount">0</span></button>
+    <button data-v="admin">Admin</button>
+  </nav>
+  <button class="btn sm" id="settingsBtn"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</div></header>
 
-  <section class="tools">
-    <a class="tool" href="archival.html">
-      <span class="go"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></div>
-      <h3>Archival Packing List</h3>
-      <p>List the documents in each carton, work out disposal dates, and download the PDF and Excel for Admin.</p>
-      <div class="stat" id="st_arch">No cartons saved yet</div>
-      <span class="key kbd">1</span>
-    </a>
-    <a class="tool" href="vault.html">
-      <span class="go"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="4"/><path d="M12 8v1M12 15v1M8 12h1M15 12h1M6 20v1M18 20v1"/></svg></div>
-      <h3>Vault Register</h3>
-      <p>A guided daily form (CSV 078) that adds up totals, counts notes, checks the vault balances, and compares it with the system report.</p>
-      <div class="stat" id="st_vault">No days saved yet</div>
-      <span class="key kbd">2</span>
-    </a>
-    <a class="tool" href="keys.html">
-      <span class="go"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <div class="ic"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/></svg></div>
-      <h3>Key Register</h3>
-      <p>Record key handovers in seconds, see who holds each key now, and print the register for any date range.</p>
-      <div class="stat" id="st_keys">No keys set up yet</div>
-      <span class="key kbd">3</span>
-    </a>
-  </section>
+<main class="wrap">
+<!-- ======================= PACK ======================= -->
+<section class="view on" id="v-pack">
+  <div class="hero">
+    <h1>Pack a carton for <em>archival.</em></h1>
+    <p>List what is in the box. Retention and disposal dates come from the bank's schedule, so all you add is the documents.</p>
+    <div class="claim">
+      <span>Carton no.</span>
+      <input id="f_carton" placeholder="Type the carton number, e.g. 016634771" autocomplete="off">
+      <button class="btn" id="startBtn">Start packing <svg class="icon" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
+    </div>
+    <div class="chips"><span id="chipUnit"></span><span id="chipPl"></span><span id="chipDate"></span></div>
+  </div>
 
-  <section class="lower">
-    <div class="card" style="margin:0">
-      <h2>How it works</h2>
-      <div class="steps">
-        <div class="step"><i>1</i><b>Fill on screen</b><span>Guided forms that fill in what they can</span></div>
-        <div class="step"><i>2</i><b>Download PDF</b><span>Laid out like the bank's paper form</span></div>
-        <div class="step"><i>3</i><b>Sign digitally</b><span>Through the e-sign portal</span></div>
-        <div class="step"><i>4</i><b>Save or send</b><span>Keep it at the branch or send it to Admin</span></div>
+  <div class="layout">
+    <div>
+      <div class="card">
+        <div class="card-h"><span class="n">1</span><h2>Carton details</h2><span class="spacer"></span><span class="sub">Client: Pan Asia Bank</span></div>
+        <div class="g4">
+          <div><label>Branch / Department</label><select id="f_unit"></select></div>
+          <div><label>PL number <span class="hint">(automatic)</span></label><input id="f_pl" readonly tabindex="-1"></div>
+          <div><label>Packed &amp; entered by</label><input id="f_prepBy" list="staffList" placeholder="Your name"></div>
+          <div><label>Date</label><input id="f_prepDate" type="date"></div>
+          <div><label>Authorized by</label><input id="f_authBy" list="staffList" placeholder="Officer's name"></div>
+          <div><label>Authorized date</label><input id="f_authDate" type="date"></div>
+          <div style="grid-column:span 2"><label>Remarks <span class="hint">(optional)</span></label><input id="f_remarks"></div>
+        </div>
+        <datalist id="staffList"></datalist>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="n">2</span><h2>Documents in this carton</h2><span class="sub" id="typeHint"></span><span class="spacer"></span>
+          <div class="meter"><div id="meter"></div></div><span class="sub" id="rowCount"></span></div>
+        <div style="overflow-x:auto"><table class="docs" id="docs">
+          <thead><tr><th></th><th id="thType">Document type</th><th id="thDesc">Description</th><th>From</th><th>To</th><th>Retention</th><th>Disposal</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <datalist id="typeList"></datalist>
+        <div class="add-row">
+          <button class="btn dark sm" id="addRow"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add document</button>
+          <span class="hint"><span class="kbd">Enter</span> next field / new row &nbsp; <span class="kbd">Ctrl</span>+<span class="kbd">D</span> copy row above</span>
+        </div>
       </div>
     </div>
-    <div class="card" style="margin:0">
-      <h2>Branch settings</h2>
-      <label>Branch</label>
-      <div class="row"><input id="branchIn" style="flex:1"><button class="btn" id="saveBranch">Save</button></div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn sm" id="backup">Back up all data</button>
-        <button class="btn sm" id="restore">Restore</button>
-        <input type="file" id="restoreIn" accept=".json" hidden>
+
+    <aside class="side">
+      <div class="card" style="padding:18px">
+        <div class="big"><small>Carton disposal date</small><b id="s_disp">–</b><span class="s" id="s_dispNote">Filled in from the document types</span></div>
+        <div class="stats">
+          <div class="stat"><small>Documents</small><b id="s_count">0</b></div>
+          <div class="stat"><small>Period</small><b id="s_period">–</b></div>
+        </div>
+        <div id="checks"></div>
+        <div class="actions">
+          <button class="btn red" id="dlPdf"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/></svg>Save &amp; download PDF</button>
+          <button class="btn" id="dlExcel">Download Excel</button>
+          <button class="btn" id="openDrive">Upload to OneDrive</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button class="btn" id="saveBtn">Save</button>
+            <button class="btn" id="newBtn">New carton</button>
+          </div>
+        </div>
       </div>
-      <p class="hint" style="margin:10px 0 0">Data is kept only in this browser. Make a backup now and then.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================= SAVED ======================= -->
+<section class="view" id="v-saved">
+  <div class="toolbar">
+    <h1>Saved <em>cartons</em></h1>
+    <span class="spacer"></span>
+    <input class="search" id="savedQ" placeholder="Search carton, PL or document">
+    <button class="btn" id="exportAll">Excel of all cartons</button>
+    <button class="btn dark" id="newBtn2">New carton</button>
+  </div>
+  <div class="cartons" id="cartons"></div>
+</section>
+
+<!-- ======================= ADMIN ======================= -->
+<section class="view" id="v-admin">
+  <div class="toolbar"><h1>Admin <em>register</em></h1><span class="spacer"></span>
+    <span class="hint">Kept in this browser only. Export it to keep a copy.</span>
+    <button class="btn" id="clearMaster">Clear</button><button class="btn red" id="exportMaster">Export master Excel</button></div>
+  <div class="card">
+    <div class="drop" id="drop"><b>Drop branch Excel files here</b> or click to choose<br><span class="hint">Rows already imported (same PL, carton and line) are updated, not duplicated.</span></div>
+    <input type="file" id="fileIn" accept=".xlsx,.xls" multiple hidden>
+  </div>
+  <div class="astats" id="adminStats" style="margin-bottom:18px"></div>
+  <div class="card">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <input id="q" placeholder="Search" style="max-width:220px">
+      <select id="fUnit" style="max-width:200px"></select>
+      <select id="fStatus" style="max-width:180px"><option value="">All statuses</option><option>Overdue</option><option>Due in 90 days</option><option>Received</option><option>Scheduled</option><option>Destroyed</option></select>
+      <span class="spacer"></span>
+      <input type="date" id="bulkDate" style="max-width:170px">
+      <button class="btn sm" id="bulkSetDate">Set destruction date</button>
+      <button class="btn sm" id="bulkAccept">Use disposal date</button>
+      <button class="btn sm" id="bulkDestroyed">Mark destroyed</button>
+      <button class="btn sm ghost" id="bulkDelete">Delete</button>
     </div>
-  </section>
+    <div class="tablewrap"><table class="tbl" id="master"><thead><tr><th><input type="checkbox" class="chk" id="selAll"></th><th>Branch / Dept</th><th>PL</th><th>Carton</th><th>#</th><th>Type</th><th>Description</th><th>Period</th><th>Ret.</th><th>Disposal</th><th>Destruction date</th><th>Status</th><th>Notes</th></tr></thead><tbody></tbody></table></div>
+    <p class="hint" id="selInfo" style="margin:10px 0 0"></p>
+  </div>
+</section>
 </main>
+
+<footer class="foot"><div class="wrap">
+  <span>Data stays in this browser.</span><span class="spacer"></span>
+  <span>Other tools</span>
+  <a class="mini" href="vault.html">Vault register</a>
+  <a class="mini" href="keys.html">Key register</a>
+</div></footer>
+
+<!-- settings -->
+<div class="modal" id="setModal"><div class="card">
+  <div class="card-h"><h2>Settings</h2><span class="spacer"></span><button class="btn sm ghost" data-close>Close</button></div>
+  <div class="g4" style="grid-template-columns:1fr 1fr">
+    <div><label>My branch / department</label><select id="s_unit"></select></div>
+    <div><label>OneDrive upload link</label><input id="s_drive" placeholder="https://…sharepoint.com/…"></div>
+    <div style="grid-column:1/-1"><label>Staff names <span class="hint">(one per line, suggested when typing names)</span></label><textarea id="s_staff" rows="4"></textarea></div>
+  </div>
+  <div style="display:flex;gap:8px;margin:16px 0 22px;flex-wrap:wrap">
+    <button class="btn red sm" id="s_save">Save settings</button><span class="spacer"></span>
+    <button class="btn sm" id="backup">Back up all data</button><button class="btn sm" id="restore">Restore backup</button>
+    <input type="file" id="restoreIn" accept=".json" hidden>
+  </div>
+  <div class="card-h"><h2>Retention schedule</h2><span class="sub">Fixed by the bank. Branches cannot change it.</span></div>
+  <input id="retQ" placeholder="Search document types" style="margin-bottom:12px">
+  <div class="rettbl" id="retTbl"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
 <script src="common.js"></script>
 <script>
-renderHeader('index.html');
-const S = getSettings();
-const h = new Date().getHours();
-$('greet').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-$('m_date').textContent = new Date().toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
-$('m_branch').textContent = S.branch + ' branch';
-$('branchIn').value = S.branch;
+/* =====================================================================
+   Retention schedule (fixed). Disposal date = end of the "To" month
+   plus the retention years. Branches pick a type; they cannot edit it.
+   ===================================================================== */
+const BRANCH_TYPES = [
+  ["Account closure", 10],
+  ["Account closure register", 10],
+  ["Account closure request", 10],
+  ["Account opened report", 10],
+  ["Account opening", 10],
+  ["Account opening register", 10],
+  ["Admin and premises", 6],
+  ["Air way bill endorsement", 10],
+  ["AIT declaration forms", 10],
+  ["ATM acknowledgement", 6],
+  ["ATM card issue register", 6],
+  ["ATM card pin acknowledgement", 6],
+  ["ATM issuance register", 6],
+  ["ATM journals (Finacle)", 6],
+  ["ATM pins", 6],
+  ["ATM report", 6],
+  ["ATM sheet", 6],
+  ["Auction hold back articles", 6],
+  ["Auction schedules", 6],
+  ["Auction surplus tickets", 6],
+  ["Balance confirmations", 6],
+  ["Bank guarantee application", 10],
+  ["Bank guarantee issuance book", 10],
+  ["Batch journal", 6],
+  ["Branch correspondence", 6],
+  ["Cash advance", 6],
+  ["Cash back audit reports", 6],
+  ["Cash back facilities", 10],
+  ["Cash back facilities approval", 10],
+  ["Cash backed report", 6],
+  ["Cash position", 6],
+  ["Cash position & teller sheet", 6],
+  ["Cash position report", 6],
+  ["Cash report", 6],
+  ["CAU security documents memo", 10],
+  ["CCTV cash counting machine daily check", 6],
+  ["CD acknowledgement", 10],
+  ["CD duplicate copies", 10],
+  ["CD issuance register", 10],
+  ["CD record", 10],
+  ["Charge reversal approval", 6],
+  ["Charges reversal", 6],
+  ["Check list leasing", 10],
+  ["Cheque book acknowledgement", 6],
+  ["Cheque book batch report", 6],
+  ["Cheque book delivery acknowledgement", 6],
+  ["Cheque book delivery book", 6],
+  ["Cheque book delivery memo", 6],
+  ["Cheque book delivery report", 6],
+  ["Cheque book issuance", 6],
+  ["Cheque book issue register", 6],
+  ["Cheque book request", 6],
+  ["Cheque related doc", 6],
+  ["Cheque return memo", 6],
+  ["Cheque return notifications", 6],
+  ["Cheques purchase approval", 6],
+  ["Circular copies", 6],
+  ["Clearing correspondence", 6],
+  ["Compliance reports", 6],
+  ["Confirmation on physical exist gold specimen", 6],
+  ["Copy of pay order issued", 6],
+  ["Correspondence", 6],
+  ["Courier dispatch", 6],
+  ["Courier dispatch reports", 6],
+  ["Courier register", 6],
+  ["Courier slips", 6],
+  ["Court case files", 10],
+  ["Credit card cash advance", 10],
+  ["Credit correspondent files", 10],
+  ["Credit files", 10],
+  ["Credit manual", 10],
+  ["CRN", 6],
+  ["CRN acknowledgement", 6],
+  ["CRN report", 6],
+  ["Customer documents & branch correspondence", 10],
+  ["Customer letters", 6],
+  ["Customer reminders", 6],
+  ["Customer request", 6],
+  ["Customer request letter", 6],
+  ["Customer requests / RTGS", 6],
+  ["Customer service memo", 6],
+  ["DA document", 10],
+  ["DA settlements", 10],
+  ["Daily compliance report", 6],
+  ["Daily stock register", 6],
+  ["Day end vault cash approval", 6],
+  ["Debit card request", 6],
+  ["Declaration", 10],
+  ["Dispatch slips", 6],
+  ["Disposal details file", 6],
+  ["Documents dispatch slips", 6],
+  ["Documents files", 6],
+  ["DP document", 10],
+  ["Endorsement", 10],
+  ["Excess balance sheets", 6],
+  ["Excess reports", 6],
+  ["FD counter leave", 10],
+  ["FD maturity report", 10],
+  ["FD renewals", 10],
+  ["FD report (renewal)", 10],
+  ["Fixed deposit issuance report", 10],
+  ["Form 01", 6],
+  ["Form 01 & 02", 6],
+  ["Form 02", 6],
+  ["Gold specimen register", 6],
+  ["Guarantee application", 10],
+  ["Guarantee facilities", 10],
+  ["Guarantee outstanding", 10],
+  ["Hold account open", 10],
+  ["Import register", 10],
+  ["Important email for pawning file", 6],
+  ["Internal account balances", 6],
+  ["Inward clearing excess report", 6],
+  ["Inward clearing report", 6],
+  ["Inward clearing validations", 6],
+  ["Inward remittances", 6],
+  ["Key lodgements", 6],
+  ["Key transfer form", 6],
+  ["LC opening documents", 10],
+  ["LC register", 10],
+  ["LC/DP settlement", 10],
+  ["LD/DP settlement", 10],
+  ["Legal files", 10],
+  ["Lost indemnity", 10],
+  ["Mail register", 6],
+  ["Mail sent to hold articles", 6],
+  ["Mandate dispatch memo", 10],
+  ["Mandate memo", 10],
+  ["Memo", 6],
+  ["Memo-Mandates", 10],
+  ["Miscellaneous letters", 6],
+  ["Mithuru gift stock", 6],
+  ["Mithurumax gift stock", 6],
+  ["Monthly certify certificate", 6],
+  ["Monthly deposit renewal", 10],
+  ["Mortgage loan ref", 10],
+  ["Mutilated currency schedule", 6],
+  ["Mutilated/FCY schedules", 6],
+  ["No objection letters", 10],
+  ["Operational manual", 6],
+  ["OTT", 6],
+  ["OTT applications", 6],
+  ["OTT endorsement", 10],
+  ["Outward batch print", 6],
+  ["Outward cheque & voucher bundle acknowledgement", 10],
+  ["Outward cheque batch", 6],
+  ["Outward cheque details report", 6],
+  ["Outward cheque In/Out register", 6],
+  ["Outward cheque packets register", 6],
+  ["Outward cheque slips", 6],
+  ["Outward cheques", 6],
+  ["Outward clearing book", 6],
+  ["Outward clearing reports", 6],
+  ["Packing list file", 6],
+  ["Pass book issuance register", 6],
+  ["Pawning articles In/Out register", 6],
+  ["Pawning audit", 6],
+  ["Pawning audit documents", 6],
+  ["Pawning daily report", 6],
+  ["Pawning exceed loan file", 10],
+  ["Pawning head office approvals", 6],
+  ["Pawning memo approval", 6],
+  ["Pawning monthend report", 6],
+  ["Pawning notice of demand letters", 6],
+  ["Pawning redemption", 6],
+  ["Pawning remittance tickets", 6],
+  ["Pawning renewal slips", 6],
+  ["Pawning reports", 6],
+  ["Pawning return letters", 6],
+  ["Pawning sale license", 6],
+  ["Pawning stock register", 6],
+  ["Pawning surplus", 6],
+  ["Pawning tickets", 6],
+  ["Pay order records", 6],
+  ["PD register", 6],
+  ["PD schedule", 6],
+  ["Pension advance application", 10],
+  ["Petty cash", 6],
+  ["Petty cash balance sheet", 6],
+  ["Petty cash teller sheet", 6],
+  ["Pin acknowledgement", 6],
+  ["Post dated cheques reports", 6],
+  ["RD letters", 6],
+  ["Register for uncollected reports", 6],
+  ["Register post", 6],
+  ["Renewed CD to be lodged", 10],
+  ["Reserve cash register", 6],
+  ["Returned mail", 6],
+  ["RTGS", 6],
+  ["RTGS & CEFTS", 6],
+  ["RTGS request", 6],
+  ["Safety locker signature card", 10],
+  ["Sales target related file", 6],
+  ["Sammana balance confirmation", 10],
+  ["Sammana loan documents", 10],
+  ["Securities check lists", 10],
+  ["Security cheque list", 10],
+  ["Security information book", 10],
+  ["Security release", 10],
+  ["Security release approval", 10],
+  ["Security release report", 10],
+  ["Shipping guarantee application", 10],
+  ["Stationery", 6],
+  ["Stationery orders", 6],
+  ["STL application", 10],
+  ["STL approval", 10],
+  ["Stock register", 6],
+  ["Stop payment requests", 6],
+  ["Supplementary key register", 6],
+  ["Tax certificate", 10],
+  ["TD renewal report", 6],
+  ["Teller sheet", 6],
+  ["Teller transaction report", 6],
+  ["Temporary approval sheet", 6],
+  ["Temporary extension", 6],
+  ["Traveler's card", 6],
+  ["Uneconomical letters", 6],
+  ["Utility bill payments", 6],
+  ["Vault register", 6],
+  ["Vault room entry register", 6],
+  ["Voucher bundle dispatch", 10],
+  ["Voucher bundle register", 10],
+  ["Warning letters", 6],
+  ["Water / electricity bills", 6],
+  ["Weigh scale verification certificates", 6],
+  ["Western union", 6]
+];
+const VCD_TYPES = [['Voucher bundles', 10], ['Other', 6]];
+const BRANCHES = ['Nugegoda','Old Moor Street','Borella','Dehiwala','Kottawa','Narahenpita','Piliyandala','Nawala'];
+const DEPARTMENTS = ['VCD'];
+const ALL_TYPES = BRANCH_TYPES.concat([['Other', 6]]);
+const isDept = u => DEPARTMENTS.includes(u);
+const typesFor = u => isDept(u) ? VCD_TYPES : ALL_TYPES;
+const unitCode = u => ({'Old Moor Street':'OMS'}[u] || u.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase());
 
-const cartons = store.get('cartons', []);
-if(cartons.length) $('st_arch').innerHTML = `<b>${cartons.length}</b> carton${cartons.length>1?'s':''} saved · last ${esc(cartons[0].carton || cartons[0].pl)}`;
-const days = Object.values(store.get('vault.days', {})).sort((a,b) => b.date.localeCompare(a.date));
-if(days.length) $('st_vault').innerHTML = `Last day <b>${fmtDate(days[0].date)}</b> · C/F <b>${money(days[0].cf || 0)}</b>`;
-const keys = store.get('keys.list', []), entries = store.get('keys.entries', []);
-if(keys.length) $('st_keys').innerHTML = `<b>${keys.length}</b> keys · <b>${entries.length}</b> entries recorded`;
+$('logoImg').src = LOGO;
+let S = Object.assign({drive:''}, getSettings());
+if(!BRANCHES.includes(S.branch) && !isDept(S.branch)) S.branch = 'Nugegoda';
 
-$('saveBranch').onclick = () => { patchSettings({branch: $('branchIn').value.trim() || 'Branch'}); toast('Branch saved'); setTimeout(() => location.reload(), 500); };
-document.addEventListener('keydown', e => {
-  if(e.target.tagName === 'INPUT') return;
-  const map = {'1':'archival.html','2':'vault.html','3':'keys.html'};
-  if(map[e.key]) location.href = map[e.key];
+const pad = n => String(n).padStart(2,'0');
+const ymNow = () => today().slice(0,7);
+const fmtMonth = ym => { if(!ym) return ''; const [y,m] = ym.split('-'); return new Date(y, m - 1).toLocaleString('en-GB', {month:'short'}) + ' ' + y; };
+function disposalOf(toYM, years){
+  if(!toYM || !years) return '';
+  const [y,m] = toYM.split('-').map(Number);
+  return m === 12 ? `${y + years + 1}-01-01` : `${y + years}-${pad(m + 1)}-01`;
+}
+const retOf = (unit, type) => { const t = typesFor(unit).find(x => x[0].toLowerCase() === String(type || '').trim().toLowerCase()); return t ? t[1] : 0; };
+const canonType = (unit, type) => { const t = typesFor(unit).find(x => x[0].toLowerCase() === String(type || '').trim().toLowerCase()); return t ? t[0] : type; };
+const X = '<svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const WARN = '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>';
+
+/* ---------------- tabs ---------------- */
+function show(v){
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  if(v === 'saved') renderSaved();
+  if(v === 'admin') renderMaster();
+  window.scrollTo({top:0});
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b) show(b.dataset.v); });
+
+/* =========================== PACK =========================== */
+let c;            // current carton
+const blankRow = () => ({type:'', desc:'', from:'', to:''});
+const cartons = () => store.get('cartons', []).filter(x => x && x.v === 2);
+function nextPL(unit, date){
+  const d = (date || today()).replace(/-/g,''), code = unitCode(unit);
+  const used = cartons().filter(x => x.pl && x.pl.startsWith(`PL-${code}-${d}-`)).map(x => +x.pl.split('-').pop());
+  return `PL-${code}-${d}-${pad((used.length ? Math.max(...used) : 0) + 1)}`;
+}
+function newCarton(){
+  return { v:2, id: Math.random().toString(36).slice(2,10), pl:'', plLocked:false, carton:'', unit:S.branch, client:'Pan Asia Bank',
+    prepBy: store.get('lastPrepBy', ''), prepDate: today(), authBy:'', authDate: today(), remarks:'', rows:[blankRow(), blankRow(), blankRow()] };
+}
+function load(x){
+  c = x || newCarton();
+  if(!c.plLocked) c.pl = nextPL(c.unit, c.prepDate);
+  $('f_unit').innerHTML = `<optgroup label="Branches">${BRANCHES.map(b => `<option${b === c.unit ? ' selected' : ''}>${b}</option>`).join('')}</optgroup>
+    <optgroup label="Departments">${DEPARTMENTS.map(b => `<option${b === c.unit ? ' selected' : ''}>${b}</option>`).join('')}</optgroup>`;
+  ['carton','pl','prepBy','prepDate','authBy','authDate','remarks'].forEach(k => $('f_' + k).value = c[k] || '');
+  $('staffList').innerHTML = (S.staff || []).map(n => `<option value="${esc(n)}">`).join('');
+  renderRows(); summary();
+}
+function rowState(r){
+  const filled = r.type || r.desc || r.from || r.to;
+  if(!filled) return {empty:true};
+  const years = retOf(c.unit, r.type), to = r.to || r.from;
+  const disp = disposalOf(to, years);
+  let err = '';
+  if(!r.type) err = 'Choose the document type.';
+  else if(!years) err = `"${r.type}" is not in the retention schedule. Pick a type from the list.`;
+  else if(!to) err = 'Enter the document dates (at least the "To" month).';
+  else if(r.from && r.to && r.to < r.from) err = 'The "To" month is before the "From" month.';
+  else if(to > ymNow()) err = 'Document dates cannot be in the future.';
+  else if(disp <= today()) err = `Disposal date ${fmtDate(disp)} has already passed. These papers are due for destruction and cannot be archived.`;
+  return {years, disp, err};
+}
+function renderRows(){
+  const dept = isDept(c.unit);
+  $('thType').textContent = dept ? 'Main type' : 'Document type';
+  $('thDesc').textContent = dept ? 'Sub type' : 'Description';
+  $('typeHint').textContent = dept ? 'VCD: pick Voucher bundles or Other, then type the sub type' : '';
+  $('typeList').innerHTML = typesFor(c.unit).map(t => `<option value="${esc(t[0])}">${t[1]} years</option>`).join('');
+  $('docs').tBodies[0].innerHTML = c.rows.map((r,i) => `<tr class="row" data-i="${i}">
+    <td class="no">${i + 1}</td>
+    <td style="min-width:190px">${dept
+      ? `<select data-k="type"><option value="">Select…</option>${VCD_TYPES.map(t => `<option${t[0] === r.type ? ' selected' : ''}>${t[0]}</option>`).join('')}</select>`
+      : `<input data-k="type" list="typeList" value="${esc(r.type)}" placeholder="Start typing a type…" autocomplete="off">`}</td>
+    <td style="min-width:150px"><input data-k="desc" value="${esc(r.desc)}" placeholder="${dept ? 'e.g. Teller vouchers, May 2024' : "e.g. 'A' to 'L', 2020–2024"}"></td>
+    <td><input data-k="from" type="month" max="${ymNow()}" value="${r.from}"></td>
+    <td><input data-k="to" type="month" max="${ymNow()}" value="${r.to}"></td>
+    <td class="ret-c"></td><td class="disp-c"></td>
+    <td><button class="x" data-del title="Remove" tabindex="-1">${X}</button></td></tr>
+    <tr class="msg" data-m="${i}"><td></td><td colspan="7"></td></tr>`).join('');
+  c.rows.forEach((r,i) => paintRow(i));
+}
+function paintRow(i){
+  const tr = $('docs').querySelector(`tr.row[data-i="${i}"]`), st = rowState(c.rows[i]);
+  tr.querySelector('.ret-c').innerHTML = st.years ? `<span class="ret">${st.years} yrs</span>` : '<span class="disp na">–</span>';
+  tr.querySelector('.disp-c').innerHTML = st.empty || !st.disp ? '<span class="disp na">–</span>' : `<span class="disp ${st.err ? 'bad' : 'ok'}">${fmtDate(st.disp)}</span>`;
+  const t = tr.querySelector('[data-k=type]'); t.classList.toggle('err', !!st.err && (!c.rows[i].type || !st.years));
+  ['from','to'].forEach(k => tr.querySelector(`[data-k=${k}]`).classList.toggle('err', !!st.err && !!st.years && !!c.rows[i].type));
+  const m = $('docs').querySelector(`tr[data-m="${i}"] td:last-child`);
+  m.innerHTML = st.err && !st.empty ? `<div class="rowmsg">${WARN}<span>${esc(st.err)}</span></div>` : '';
+}
+function issues(){
+  const out = [], st = c.rows.map(rowState), filled = st.filter(s => !s.empty);
+  if(!String(c.carton).trim()) out.push('Enter the carton number');
+  if(!filled.length) out.push('Add at least one document');
+  if(st.some(s => s.err && !s.empty)) out.push(`${st.filter(s => s.err && !s.empty).length} document line(s) need fixing`);
+  if(!c.prepBy) out.push('Enter who packed the carton');
+  if(!c.authBy) out.push('Enter the authorizing officer');
+  if(filled.length > 22) out.push('More than 22 lines: use a second carton');
+  return out;
+}
+function cartonDisposal(){ const ds = c.rows.map(rowState).filter(s => !s.empty && !s.err && s.disp).map(s => s.disp).sort(); return ds.length ? ds[ds.length - 1] : ''; }
+function summary(){
+  const st = c.rows.map(rowState).filter(s => !s.empty), n = st.length;
+  const d = cartonDisposal();
+  $('s_disp').textContent = d ? fmtDate(d) : '–';
+  $('s_dispNote').textContent = d ? 'Latest disposal date in the carton' : 'Filled in from the document types';
+  $('s_count').textContent = n;
+  const ms = c.rows.flatMap(r => [r.from, r.to]).filter(Boolean).sort();
+  $('s_period').textContent = ms.length ? (ms[0].slice(0,4) === ms[ms.length - 1].slice(0,4) ? ms[0].slice(0,4) : `${ms[0].slice(0,4)}–${ms[ms.length - 1].slice(2,4)}`) : '–';
+  $('rowCount').textContent = `${n} / 22`;
+  $('meter').style.width = Math.min(100, n / 22 * 100) + '%';
+  $('chipUnit').textContent = (isDept(c.unit) ? 'Department: ' : 'Branch: ') + c.unit;
+  $('chipPl').textContent = c.pl;
+  $('chipDate').textContent = new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+  const list = issues(), labels = ['Carton number','Documents listed','All lines valid','Packed by','Authorized by'];
+  const failed = l => list.some(x => x.toLowerCase().includes({ 'Carton number':'carton number','Documents listed':'at least one','All lines valid':'need fixing','Packed by':'who packed','Authorized by':'authorizing' }[l]));
+  $('checks').innerHTML = labels.map(l => `<div class="check ${failed(l) ? 'bad' : 'ok'}"><i>${failed(l) ? '!' : '&#10003;'}</i>${l}</div>`).join('') +
+    (n > 22 ? '<div class="check bad"><i>!</i>More than 22 lines: use a second carton</div>' : '');
+  const ok = !list.length;
+  ['dlPdf','dlExcel'].forEach(id => $(id).disabled = !ok);
+}
+let saveT;
+function autosave(){ clearTimeout(saveT); saveT = setTimeout(() => store.set('draft2', c), 300); }
+
+$('docs').addEventListener('input', e => {
+  const tr = e.target.closest('tr.row'); if(!tr) return;
+  const i = +tr.dataset.i, k = e.target.dataset.k; if(!k) return;
+  c.rows[i][k] = e.target.value;
+  if(k === 'from' && !c.rows[i].to){ c.rows[i].to = e.target.value; tr.querySelector('[data-k=to]').value = e.target.value; }
+  paintRow(i); summary(); autosave();
 });
+$('docs').addEventListener('change', e => {
+  const tr = e.target.closest('tr.row'); if(!tr || e.target.dataset.k !== 'type') return;
+  const i = +tr.dataset.i, canon = canonType(c.unit, e.target.value);
+  if(canon !== e.target.value){ c.rows[i].type = canon; e.target.value = canon; paintRow(i); summary(); autosave(); }
+});
+$('docs').addEventListener('click', e => {
+  if(!e.target.closest('[data-del]')) return;
+  c.rows.splice(+e.target.closest('tr').dataset.i, 1); if(!c.rows.length) c.rows.push(blankRow());
+  renderRows(); summary(); autosave();
+});
+$('docs').addEventListener('keydown', e => {
+  const tr = e.target.closest('tr.row'); if(!tr) return; const i = +tr.dataset.i;
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd'){
+    e.preventDefault(); if(!i) return;
+    c.rows[i] = Object.assign({}, c.rows[i - 1]); renderRows(); summary(); autosave();
+    $('docs').querySelector(`tr.row[data-i="${i}"] [data-k=desc]`).focus(); return;
+  }
+  if(e.key !== 'Enter') return;
+  e.preventDefault();
+  const fields = [...tr.querySelectorAll('[data-k]')], j = fields.indexOf(e.target);
+  if(j < fields.length - 1) return fields[j + 1].focus();
+  if(i === c.rows.length - 1){ c.rows.push(blankRow()); renderRows(); summary(); }
+  $('docs').querySelector(`tr.row[data-i="${i + 1}"] [data-k=type]`).focus();
+});
+$('addRow').onclick = () => { c.rows.push(blankRow()); renderRows(); summary(); $('docs').querySelector(`tr.row[data-i="${c.rows.length - 1}"] [data-k=type]`).focus(); };
+
+['carton','prepBy','prepDate','authBy','authDate','remarks'].forEach(k => $('f_' + k).addEventListener('input', e => {
+  c[k] = e.target.value.trim ? e.target.value : e.target.value;
+  if(k === 'prepBy') store.set('lastPrepBy', c.prepBy);
+  if(k === 'prepDate' && !c.plLocked){ c.pl = nextPL(c.unit, c.prepDate); $('f_pl').value = c.pl; }
+  summary(); autosave();
+}));
+$('f_unit').addEventListener('change', e => {
+  const had = c.rows.some(r => r.type);
+  if(had && isDept(e.target.value) !== isDept(c.unit) && !confirm('Changing between a branch and a department clears the document types you picked. Continue?')){ e.target.value = c.unit; return; }
+  if(isDept(e.target.value) !== isDept(c.unit)) c.rows.forEach(r => r.type = '');
+  c.unit = e.target.value;
+  if(!c.plLocked){ c.pl = nextPL(c.unit, c.prepDate); $('f_pl').value = c.pl; }
+  renderRows(); summary(); autosave();
+});
+$('startBtn').onclick = () => { if(!c.carton) return $('f_carton').focus(); document.querySelector('.layout').scrollIntoView({behavior:'smooth'}); setTimeout(() => $('docs').querySelector('[data-k=type]').focus(), 400); };
+$('f_carton').addEventListener('keydown', e => { if(e.key === 'Enter') $('startBtn').click(); });
+
+function cleanCarton(){
+  const x = JSON.parse(JSON.stringify(c));
+  x.rows = x.rows.filter(r => r.type || r.desc || r.from || r.to).map(r => { const st = rowState(r); return Object.assign(r, {years:st.years, disp:st.disp}); });
+  x.disposal = cartonDisposal(); x.savedAt = new Date().toISOString();
+  return x;
+}
+function save(silent){
+  const list = store.get('cartons', []);
+  if(!c.plLocked){ c.pl = nextPL(c.unit, c.prepDate); c.plLocked = true; $('f_pl').value = c.pl; }
+  const x = cleanCarton(), i = list.findIndex(y => y && y.id === x.id);
+  if(i >= 0) list[i] = x; else list.unshift(x);
+  store.set('cartons', list); store.set('draft2', c); updateCount();
+  if(!silent) toast('Carton saved');
+  return x;
+}
+$('saveBtn').onclick = () => save();
+function startNew(){ store.set('draft2', null); load(); show('pack'); $('f_carton').focus(); }
+$('newBtn').onclick = () => { if(c.rows.some(r => r.type) && !c.plLocked && !confirm('This carton is not saved. Start a new one anyway?')) return; startNew(); };
+$('newBtn2').onclick = startNew;
+$('openDrive').onclick = () => S.drive ? window.open(S.drive, '_blank') : (toast('Add the OneDrive link in Settings first'), openSettings());
+function guard(){ const l = issues(); if(l.length){ toast(l[0]); return false; } return true; }
+$('dlPdf').onclick = () => { if(!guard()) return; const x = save(true); makePdf(x); toast('Saved. PDF downloaded.'); };
+$('dlExcel').onclick = () => { if(!guard()) return; exportCartons([save(true)], fileBase(c) + '.xlsx'); };
+
+/* ---------------- Excel ---------------- */
+const XCOLS = ['PL #','Carton No','Branch / Dept','Client','Packed & Entered By','Packed Date','Authorized By','Authorized Date','Line','Document Type','Description / Sub Type','From','To','Retention (Years)','Disposal Date','Carton Disposal','Remarks','Status','Destruction Date','Admin Notes'];
+const XW = [22,12,16,14,20,12,18,12,5,30,34,9,9,9,12,12,20,10,12,20];
+const cartonRows = x => x.rows.map((r,i) => [x.pl, x.carton, x.unit, 'Pan Asia Bank', x.prepBy, fmtDate(x.prepDate), x.authBy, fmtDate(x.authDate), i + 1, r.type, r.desc, r.from, r.to, r.years, fmtDate(r.disp), fmtDate(x.disposal), x.remarks, 'Received', '', '']);
+function sheet(aoa, w){ const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = w.map(x => ({wch:x})); ws['!autofilter'] = {ref: ws['!ref']}; return ws; }
+function exportCartons(list, name){
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheet([XCOLS, ...list.flatMap(cartonRows)], XW), 'Packing List');
+  XLSX.writeFile(wb, name);
+}
+const fileBase = x => `PL_${x.unit.replace(/\W+/g,'')}_${x.carton || x.pl}_${today()}`;
+$('exportAll').onclick = () => { const l = cartons(); if(!l.length) return toast('No saved cartons'); exportCartons(l, `PL_${S.branch.replace(/\W+/g,'')}_ALL_${today()}.xlsx`); };
+
+/* ---------------- PDF ---------------- */
+function makePdf(x){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
+  const W = 297, grey = [110,110,115];
+  pdfHeader(doc, {main:'PACKING LIST', sub:'Records archival · ' + (isDept(x.unit) ? 'Department: ' : 'Branch: ') + x.unit}, 'PL # ' + x.pl);
+  [['Client', 'Pan Asia Bank'], [isDept(x.unit) ? 'Department' : 'Branch', x.unit], ['Carton number', x.carton], ['Disposal date', fmtDate(x.disposal)]].forEach(([k,v],i) => {
+    const xx = 12 + i * 69;
+    doc.setFontSize(7.5); doc.setTextColor(...grey); doc.text(k.toUpperCase(), xx, 31);
+    doc.setFontSize(11.5); doc.setTextColor(30); doc.setFont('helvetica','bold'); doc.text(String(v || '-'), xx, 37);
+    doc.setFont('helvetica','normal'); doc.setDrawColor(225); doc.line(xx, 39.5, xx + 63, 39.5);
+  });
+  const dept = isDept(x.unit);
+  const body = x.rows.map((r,i) => [i + 1, r.type, r.desc, fmtMonth(r.from), fmtMonth(r.to), r.years + ' yrs', fmtDate(r.disp)]);
+  while(body.length < 22) body.push([body.length + 1, '', '', '', '', '', '']);
+  doc.autoTable({ startY:44, head:[['#', dept ? 'Main type' : 'Document type', dept ? 'Sub type' : 'File name / description', 'From', 'To', 'Retention', 'Disposal']], body,
+    theme:'grid', margin:{left:12, right:12},
+    styles:{fontSize:8, cellPadding:1, lineColor:[215,215,220], lineWidth:.2, textColor:30, minCellHeight:4.8},
+    headStyles:{fillColor:[245,245,247], textColor:grey, fontStyle:'bold', fontSize:7.5},
+    columnStyles:{0:{cellWidth:8, halign:'center', textColor:grey}, 1:{cellWidth:62}, 3:{cellWidth:22}, 4:{cellWidth:22}, 5:{cellWidth:20}, 6:{cellWidth:24}} });
+  let y = doc.lastAutoTable.finalY + 6; if(y > 176){ doc.addPage(); y = 20; }
+  [['Packed & entered by', x.prepBy, x.prepDate], ['Authorized by', x.authBy, x.authDate], ['Received by (Admin)', '', '']].forEach(([k,n,d],i) => {
+    const xx = 12 + i * 92, w = 86;
+    doc.setDrawColor(215); doc.roundedRect(xx, y, w, 24, 3, 3);
+    doc.setFontSize(7.5); doc.setTextColor(...grey); doc.text(k.toUpperCase(), xx + 4, y + 5.5);
+    doc.setFontSize(9.5); doc.setTextColor(30); doc.text('Name: ' + (n || ''), xx + 4, y + 11.5); doc.text('Date: ' + fmtDate(d), xx + 4, y + 17.5);
+    doc.setTextColor(...grey); doc.setFontSize(7.5); doc.text('Signature', xx + 54, y + 21.5); doc.line(xx + 50, y + 17.5, xx + w - 4, y + 17.5);
+  });
+  if(x.remarks){ doc.setFontSize(8.5); doc.setTextColor(30); doc.text('Remarks: ' + x.remarks, 12, y + 30); }
+  const pages = doc.internal.getNumberOfPages();
+  for(let i = 1; i <= pages; i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(...grey); doc.text('Branch copy · generated with DocArc on ' + fmtDate(today()), 12, 205); doc.text(`Page ${i} of ${pages}`, W - 12, 205, {align:'right'}); }
+  doc.save(fileBase(x) + '.pdf');
+}
+
+/* =========================== SAVED =========================== */
+function updateCount(){ $('savedCount').textContent = cartons().length; }
+function renderSaved(){
+  const q = $('savedQ').value.toLowerCase();
+  const list = cartons().filter(x => !q || [x.carton, x.pl, x.unit, ...x.rows.map(r => r.type + ' ' + r.desc)].join(' ').toLowerCase().includes(q));
+  $('cartons').innerHTML = list.length ? list.map(x => {
+    const types = [...new Set(x.rows.map(r => r.type))];
+    return `<div class="ccard">
+      <div class="top-l"><div><div class="cno">${esc(x.carton || 'No carton no.')}</div><div class="pl">${esc(x.pl)}</div></div><span class="pill red">${esc(x.unit)}</span></div>
+      <div class="types">${types.slice(0,3).map(esc).join(', ')}${types.length > 3 ? ` and ${types.length - 3} more` : ''}</div>
+      <div class="meta"><div><b>${x.rows.length}</b>documents</div><div><b>${fmtDate(x.prepDate)}</b>packed</div><div><b>${fmtDate(x.disposal) || '–'}</b>disposal</div></div>
+      <div class="acts"><button class="btn sm dark" data-open="${x.id}">Open</button><button class="btn sm" data-pdf="${x.id}">PDF</button><button class="btn sm" data-xl="${x.id}">Excel</button><span class="spacer"></span><button class="btn sm ghost" data-rm="${x.id}">Delete</button></div>
+    </div>`; }).join('')
+    : `<div class="empty" style="grid-column:1/-1"><b>${q ? 'No cartons match your search' : 'No saved cartons yet'}</b>${q ? '' : 'Pack your first carton and it will show up here.'}</div>`;
+}
+$('savedQ').addEventListener('input', renderSaved);
+$('cartons').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const all = store.get('cartons', []), x = all.find(y => y && y.id === (b.dataset.open || b.dataset.pdf || b.dataset.xl || b.dataset.rm));
+  if(b.dataset.open){ load(JSON.parse(JSON.stringify(x))); if(!c.rows.length) c.rows.push(blankRow()); renderRows(); show('pack'); toast('Carton opened'); }
+  if(b.dataset.pdf) makePdf(x);
+  if(b.dataset.xl) exportCartons([x], fileBase(x) + '.xlsx');
+  if(b.dataset.rm && confirm(`Delete carton ${x.carton || x.pl}?`)){ store.set('cartons', all.filter(y => y !== x && !(y && y.id === x.id))); renderSaved(); updateCount(); }
+});
+
+/* =========================== ADMIN =========================== */
+let master = store.get('master2', []), sel = new Set();
+const keyOf = r => [r.pl, r.carton, r.line].join('|');
+const parseDMY = s => { if(!s) return ''; s = String(s); const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : s.slice(0,10); };
+function status(r){
+  if(r.status === 'Destroyed') return 'Destroyed';
+  const d = r.destroy || r.disp; if(!d) return r.status || 'Received';
+  const days = (new Date(d) - new Date(today())) / 864e5;
+  return days < 0 ? 'Overdue' : days <= 90 ? 'Due in 90 days' : (r.destroy ? 'Scheduled' : 'Received');
+}
+const pillCls = s => ({Overdue:'bad', 'Due in 90 days':'amber', Destroyed:'ok', Scheduled:'red'}[s] || '');
+async function importFiles(files){
+  let add = 0, upd = 0;
+  for(const f of files){
+    const wb = XLSX.read(await f.arrayBuffer());
+    const sh = wb.Sheets['Packing List'] || wb.Sheets['Master'] || wb.Sheets[wb.SheetNames[0]];
+    XLSX.utils.sheet_to_json(sh, {defval:'', raw:false}).forEach(o => {
+      const r = { pl:o['PL #'], carton:String(o['Carton No'] || ''), unit:o['Branch / Dept'] || o['Branch'], prepBy:o['Packed & Entered By'], authBy:o['Authorized By'],
+        prepDate:parseDMY(o['Packed Date']), line:+o['Line'] || 0, type:o['Document Type'], desc:o['Description / Sub Type'] || o['File Name / Description'],
+        from:o['From'], to:o['To'], years:o['Retention (Years)'], disp:parseDMY(o['Disposal Date'] || o['Calculated Disposal']),
+        status:o['Status'] === 'Destroyed' ? 'Destroyed' : 'Received', destroy:parseDMY(o['Destruction Date']), notes:o['Admin Notes'] || '' };
+      if(!r.pl && !r.type) return;
+      const i = master.findIndex(m => keyOf(m) === keyOf(r));
+      if(i >= 0){ master[i] = Object.assign(r, {status:master[i].status, destroy:master[i].destroy || r.destroy, notes:master[i].notes || r.notes}); upd++; }
+      else { master.push(r); add++; }
+    });
+  }
+  store.set('master2', master); renderMaster(); toast(`${add} added, ${upd} updated`);
+}
+const drop = $('drop');
+drop.onclick = () => $('fileIn').click();
+$('fileIn').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => importFiles([...e.dataTransfer.files]));
+function filtered(){
+  const q = $('q').value.toLowerCase(), u = $('fUnit').value, s = $('fStatus').value;
+  return master.map((r,i) => ({r,i})).filter(({r}) => (!u || r.unit === u) && (!s || status(r) === s) && (!q || [r.pl, r.carton, r.type, r.desc, r.unit, r.notes].join(' ').toLowerCase().includes(q)));
+}
+function renderMaster(){
+  const units = [...new Set(master.map(r => r.unit).filter(Boolean))].sort(), cur = $('fUnit').value;
+  $('fUnit').innerHTML = '<option value="">All branches / depts</option>' + units.map(u => `<option${u === cur ? ' selected' : ''}>${esc(u)}</option>`).join('');
+  const st = master.map(status), cnt = s => st.filter(x => x === s).length;
+  $('adminStats').innerHTML = [['Cartons', new Set(master.map(r => r.pl + '|' + r.carton)).size], ['Documents', master.length], ['Branches / depts', units.length],
+    ['Due in 90 days', cnt('Due in 90 days')], ['Destroyed', cnt('Destroyed')], ['Overdue', cnt('Overdue')]]
+    .map(([k,v],i) => `<div class="stat" style="${i === 5 ? 'background:var(--red);color:#fff' : 'background:#fff;border:1px solid var(--line)'}"><small style="${i === 5 ? 'color:#ffe0e1' : ''}">${k}</small><b>${v}</b></div>`).join('');
+  const list = filtered();
+  $('master').tBodies[0].innerHTML = list.length ? list.map(({r,i}) => { const s = status(r); return `<tr data-i="${i}">
+    <td><input type="checkbox" class="chk" data-sel ${sel.has(i) ? 'checked' : ''}></td><td>${esc(r.unit)}</td><td style="white-space:nowrap">${esc(r.pl)}</td><td>${esc(r.carton)}</td><td>${r.line}</td>
+    <td>${esc(r.type)}</td><td>${esc(r.desc)}</td><td style="white-space:nowrap">${esc(fmtMonth(r.from))}${r.to && r.to !== r.from ? ' – ' + esc(fmtMonth(r.to)) : ''}</td><td>${esc(r.years)}</td>
+    <td style="white-space:nowrap">${fmtDate(r.disp)}</td><td><input type="date" data-k="destroy" value="${r.destroy || ''}" style="min-width:140px"></td>
+    <td><span class="pill ${pillCls(s)}">${s}</span></td><td><input data-k="notes" value="${esc(r.notes)}" style="min-width:140px"></td></tr>`; }).join('')
+    : '<tr><td colspan="13" class="hint" style="text-align:center;padding:30px">Import branch Excel files to build the master register</td></tr>';
+  $('selInfo').textContent = sel.size ? `${sel.size} selected` : `${list.length} rows`;
+  $('selAll').checked = list.length > 0 && list.every(({i}) => sel.has(i));
+}
+['q','fUnit','fStatus'].forEach(id => $(id).addEventListener('input', renderMaster));
+$('master').addEventListener('change', e => {
+  const tr = e.target.closest('tr[data-i]'); if(!tr) return; const i = +tr.dataset.i;
+  if(e.target.dataset.sel !== undefined){ e.target.checked ? sel.add(i) : sel.delete(i); $('selInfo').textContent = `${sel.size} selected`; return; }
+  const k = e.target.dataset.k; if(!k) return;
+  master[i][k] = e.target.value; store.set('master2', master); renderMaster();
+});
+$('selAll').onchange = e => { filtered().forEach(({i}) => e.target.checked ? sel.add(i) : sel.delete(i)); renderMaster(); };
+function bulk(fn){ if(!sel.size) return toast('Select rows first'); sel.forEach(i => fn(master[i])); store.set('master2', master); renderMaster(); toast('Updated'); }
+$('bulkSetDate').onclick = () => { const d = $('bulkDate').value; if(!d) return toast('Pick a date'); bulk(r => r.destroy = d); };
+$('bulkAccept').onclick = () => bulk(r => { if(r.disp) r.destroy = r.disp; });
+$('bulkDestroyed').onclick = () => bulk(r => r.status = 'Destroyed');
+$('bulkDelete').onclick = () => { if(!sel.size || !confirm(`Delete ${sel.size} rows?`)) return; master = master.filter((_,i) => !sel.has(i)); sel.clear(); store.set('master2', master); renderMaster(); };
+$('clearMaster').onclick = () => { if(confirm('Clear the whole master register from this browser?')){ master = []; sel.clear(); store.set('master2', master); renderMaster(); } };
+$('exportMaster').onclick = () => {
+  if(!master.length) return toast('Master is empty');
+  const rows = [...master].sort((a,b) => String(a.unit).localeCompare(String(b.unit)) || String(a.pl).localeCompare(String(b.pl)) || a.line - b.line)
+    .map(r => [r.pl, r.carton, r.unit, 'Pan Asia Bank', r.prepBy, fmtDate(r.prepDate), r.authBy, '', r.line, r.type, r.desc, r.from, r.to, r.years, fmtDate(r.disp), '', '', status(r), fmtDate(r.destroy), r.notes]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheet([XCOLS, ...rows], XW), 'Master');
+  const sched = master.filter(r => r.status !== 'Destroyed' && (r.destroy || r.disp)).sort((a,b) => (a.destroy || a.disp).localeCompare(b.destroy || b.disp))
+    .map(r => [fmtDate(r.destroy || r.disp), status(r), r.unit, r.pl, r.carton, r.line, r.type, r.desc]);
+  XLSX.utils.book_append_sheet(wb, sheet([['Destroy On','Status','Branch / Dept','PL #','Carton','Line','Document Type','Description'], ...sched], [12,14,16,22,12,5,30,34]), 'Destruction Schedule');
+  XLSX.writeFile(wb, `DocArc_Master_${today()}.xlsx`);
+};
+
+/* =========================== SETTINGS =========================== */
+function openSettings(){
+  $('s_unit').innerHTML = `<optgroup label="Branches">${BRANCHES.map(b => `<option${b === S.branch ? ' selected' : ''}>${b}</option>`).join('')}</optgroup><optgroup label="Departments">${DEPARTMENTS.map(b => `<option${b === S.branch ? ' selected' : ''}>${b}</option>`).join('')}</optgroup>`;
+  $('s_drive').value = S.drive || ''; $('s_staff').value = (S.staff || []).join('\n');
+  renderRet(); $('setModal').classList.add('on');
+}
+function renderRet(){
+  const q = $('retQ').value.toLowerCase();
+  const list = ALL_TYPES.map(t => ['', ...t]).concat(VCD_TYPES.map(t => ['VCD: ', ...t])).filter(t => !q || (t[0] + t[1]).toLowerCase().includes(q));
+  $('retTbl').innerHTML = list.map(([p,n,y]) => `<div><span>${p ? `<b>${p}</b>` : ''}${esc(n)}</span><b>${y} yrs</b></div>`).join('') || '<p class="hint">No match</p>';
+}
+$('retQ').addEventListener('input', renderRet);
+$('settingsBtn').onclick = openSettings;
+$('setModal').addEventListener('click', e => { if(e.target === e.currentTarget || e.target.matches('[data-close]')) $('setModal').classList.remove('on'); });
+$('s_save').onclick = () => {
+  patchSettings({branch:$('s_unit').value, drive:$('s_drive').value.trim(), staff:$('s_staff').value.split('\n').map(s => s.trim()).filter(Boolean)});
+  S = Object.assign({drive:''}, getSettings());
+  if(!c.plLocked && !c.rows.some(r => r.type)) c.unit = S.branch;
+  load(c); $('setModal').classList.remove('on'); toast('Settings saved');
+};
 $('backup').onclick = () => {
-  const data = {};
-  for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith('docarc.')) data[k] = localStorage.getItem(k); }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}));
+  const data = {}; for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith('docarc.')) data[k] = localStorage.getItem(k); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
   a.download = `DocArc_Backup_${S.branch.replace(/\W+/g,'')}_${today()}.json`; a.click();
 };
 $('restore').onclick = () => $('restoreIn').click();
 $('restoreIn').onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
-  try{
-    const data = JSON.parse(await f.text());
-    if(!confirm('Restore this backup? Current data in this browser will be replaced.')) return;
-    Object.entries(data).forEach(([k,v]) => k.startsWith('docarc.') && localStorage.setItem(k, v));
-    toast('Backup restored'); setTimeout(() => location.reload(), 600);
-  }catch(err){ toast('That file is not a DocArc backup'); }
+  try{ const d = JSON.parse(await f.text()); if(!confirm('Replace the data in this browser with this backup?')) return;
+    Object.entries(d).forEach(([k,v]) => k.startsWith('docarc.') && localStorage.setItem(k, v)); location.reload(); }
+  catch(err){ toast('That file is not a DocArc backup'); }
 };
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') $('setModal').classList.remove('on');
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && $('v-pack').classList.contains('on')){ e.preventDefault(); save(); }
+});
+
+/* ---------------- init ---------------- */
+load(store.get('draft2', null)); updateCount();
 </script>
 </body>
 </html>

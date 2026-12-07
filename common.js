@@ -29,7 +29,7 @@ function getSettings(){ return Object.assign({}, BASE_SETTINGS, store.get('setti
 function patchSettings(p){ store.set('settings', Object.assign(store.get('settings', {}), p)); }
 
 const TOOLS = [
-  ['index.html','Home'], ['archival.html','Archival'], ['vault.html','Vault Register'], ['keys.html','Key Register']
+  ['index.html','Document archival'], ['vault.html','Vault Register'], ['keys.html','Key Register']
 ];
 function renderHeader(active, subtitle){
   const h = document.createElement('header'); h.className = 'top';
