@@ -65,12 +65,12 @@ input.err{border-color:var(--bad);background:var(--bad-soft)}
 .kbd{display:inline-block;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:11px;background:#fff;color:var(--ink-2)}
 
 /* ---------- hero ---------- */
-.hero{position:relative;overflow:hidden;margin:22px 0 22px;border-radius:var(--r-xl);padding:44px 48px 40px;color:#fff;
+.hero{position:relative;overflow:hidden;margin:22px 0 22px;border-radius:var(--r-xl);padding:34px 44px 30px;color:#fff;
   background:radial-gradient(900px 380px at 100% 0%,rgba(255,255,255,.16),transparent 60%),radial-gradient(700px 360px at 0% 120%,rgba(0,0,0,.22),transparent 60%),linear-gradient(115deg,#F0232B 0%,#D3151C 55%,#A80F15 100%)}
 .hero:before,.hero:after{content:'';position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
 .hero:before{width:520px;height:520px;right:-140px;top:-220px}
 .hero:after{width:760px;height:760px;right:-260px;top:-340px}
-.hero h1{position:relative;margin:0;font-size:46px;line-height:1.05;letter-spacing:-.035em;font-weight:800;max-width:760px}
+.hero h1{position:relative;margin:0;font-size:38px;line-height:1.05;letter-spacing:-.035em;font-weight:800;max-width:760px}
 .hero h1 em{font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.01em}
 .hero p{position:relative;margin:14px 0 26px;font-size:16px;opacity:.9;max-width:600px}
 .claim{position:relative;z-index:1;display:flex;align-items:center;gap:10px;max-width:640px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);border-radius:999px;padding:8px 8px 8px 24px}
@@ -201,12 +201,7 @@ input.err{border-color:var(--bad);background:var(--bad-soft)}
 <section class="view on" id="v-pack">
   <div class="hero">
     <h1>Pack a carton for <em>archival.</em></h1>
-    <p>List what is in the box. Retention and disposal dates come from the bank's schedule, so all you add is the documents.</p>
-    <div class="claim">
-      <span>Carton no.</span>
-      <input id="f_carton" placeholder="Type the carton number, e.g. 016634771" autocomplete="off">
-      <button class="btn" id="startBtn">Start packing <svg class="icon" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
-    </div>
+    <p>List what is in the box. Retention and disposal dates come from the bank's schedule, so all you add is the documents. Keep 6-year and 10-year documents in separate cartons.</p>
     <div class="chips"><span id="chipUnit"></span><span id="chipPl"></span><span id="chipDate"></span></div>
   </div>
 
@@ -215,13 +210,14 @@ input.err{border-color:var(--bad);background:var(--bad-soft)}
       <div class="card">
         <div class="card-h"><span class="n">1</span><h2>Carton details</h2><span class="spacer"></span><span class="sub">Client: Pan Asia Bank</span></div>
         <div class="g4">
+          <div><label>Carton number</label><input id="f_carton" placeholder="e.g. 016634771" autocomplete="off"></div>
           <div><label>Branch / Department</label><select id="f_unit"></select></div>
           <div><label>PL number <span class="hint">(automatic)</span></label><input id="f_pl" readonly tabindex="-1"></div>
           <div><label>Packed &amp; entered by</label><input id="f_prepBy" list="staffList" placeholder="Your name"></div>
           <div><label>Date</label><input id="f_prepDate" type="date"></div>
           <div><label>Authorized by</label><input id="f_authBy" list="staffList" placeholder="Officer's name"></div>
           <div><label>Authorized date</label><input id="f_authDate" type="date"></div>
-          <div style="grid-column:span 2"><label>Remarks <span class="hint">(optional)</span></label><input id="f_remarks"></div>
+          <div><label>Remarks <span class="hint">(optional)</span></label><input id="f_remarks"></div>
         </div>
         <datalist id="staffList"></datalist>
       </div>
@@ -247,6 +243,7 @@ input.err{border-color:var(--bad);background:var(--bad-soft)}
         <div class="stats">
           <div class="stat"><small>Documents</small><b id="s_count">0</b></div>
           <div class="stat"><small>Period</small><b id="s_period">–</b></div>
+          <div class="stat" style="grid-column:1/-1"><small>Carton retention</small><b id="s_ret">–</b></div>
         </div>
         <div id="checks"></div>
         <div class="actions">
@@ -621,6 +618,7 @@ function load(x){
   $('staffList').innerHTML = (S.staff || []).map(n => `<option value="${esc(n)}">`).join('');
   renderRows(); summary();
 }
+function cartonYears(){ for(const r of c.rows){ const y = retOf(c.unit, r.type); if(y) return y; } return 0; }
 function rowState(r){
   const filled = r.type || r.desc || r.from || r.to;
   if(!filled) return {empty:true};
@@ -630,6 +628,7 @@ function rowState(r){
   if(!r.type) err = 'Choose the document type.';
   else if(!years) err = `"${r.type}" is not in the retention schedule. Pick a type from the list.`;
   else if(!to) err = 'Enter the document dates (at least the "To" month).';
+  else if(years !== cartonYears()) err = `This carton holds ${cartonYears()}-year documents. "${r.type}" is kept ${years} years, so pack it in a separate carton.`;
   else if(r.from && r.to && r.to < r.from) err = 'The "To" month is before the "From" month.';
   else if(to > ymNow()) err = 'Document dates cannot be in the future.';
   else if(disp <= today()) err = `Disposal date ${fmtDate(disp)} has already passed. These papers are due for destruction and cannot be archived.`;
@@ -680,6 +679,7 @@ function summary(){
   $('s_disp').textContent = d ? fmtDate(d) : '–';
   $('s_dispNote').textContent = d ? 'Latest disposal date in the carton' : 'Filled in from the document types';
   $('s_count').textContent = n;
+  $('s_ret').textContent = cartonYears() ? cartonYears() + ' years' : '–';
   const ms = c.rows.flatMap(r => [r.from, r.to]).filter(Boolean).sort();
   $('s_period').textContent = ms.length ? (ms[0].slice(0,4) === ms[ms.length - 1].slice(0,4) ? ms[0].slice(0,4) : `${ms[0].slice(0,4)}–${ms[ms.length - 1].slice(2,4)}`) : '–';
   $('rowCount').textContent = `${n} / 22`;
@@ -702,12 +702,12 @@ $('docs').addEventListener('input', e => {
   const i = +tr.dataset.i, k = e.target.dataset.k; if(!k) return;
   c.rows[i][k] = e.target.value;
   if(k === 'from' && !c.rows[i].to){ c.rows[i].to = e.target.value; tr.querySelector('[data-k=to]').value = e.target.value; }
-  paintRow(i); summary(); autosave();
+  c.rows.forEach((_,j) => paintRow(j)); summary(); autosave();
 });
 $('docs').addEventListener('change', e => {
   const tr = e.target.closest('tr.row'); if(!tr || e.target.dataset.k !== 'type') return;
   const i = +tr.dataset.i, canon = canonType(c.unit, e.target.value);
-  if(canon !== e.target.value){ c.rows[i].type = canon; e.target.value = canon; paintRow(i); summary(); autosave(); }
+  if(canon !== e.target.value){ c.rows[i].type = canon; e.target.value = canon; c.rows.forEach((_,j) => paintRow(j)); summary(); autosave(); }
 });
 $('docs').addEventListener('click', e => {
   if(!e.target.closest('[data-del]')) return;
@@ -744,8 +744,6 @@ $('f_unit').addEventListener('change', e => {
   if(!c.plLocked){ c.pl = nextPL(c.unit, c.prepDate); $('f_pl').value = c.pl; }
   renderRows(); summary(); autosave();
 });
-$('startBtn').onclick = () => { if(!c.carton) return $('f_carton').focus(); document.querySelector('.layout').scrollIntoView({behavior:'smooth'}); setTimeout(() => $('docs').querySelector('[data-k=type]').focus(), 400); };
-$('f_carton').addEventListener('keydown', e => { if(e.key === 'Enter') $('startBtn').click(); });
 
 function cleanCarton(){
   const x = JSON.parse(JSON.stringify(c));
